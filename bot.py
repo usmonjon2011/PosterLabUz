@@ -5,7 +5,7 @@ import re
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -21,10 +21,11 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def read_settings() -> tuple[str, str, str]:
+def read_settings() -> tuple[str, str, str, int]:
     token = os.getenv("BOT_TOKEN", "").strip()
     webapp_url = os.getenv("WEBAPP_URL", "").strip()
     admin_username = os.getenv("ADMIN_USERNAME", "").strip().lstrip("@")
+    admin_telegram_id = int(os.getenv("ADMIN_TELEGRAM_ID", "0").strip() or "0")
 
     if not token:
         raise ValueError("Укажите токен бота в BOT_TOKEN в файле .env.")
@@ -32,14 +33,25 @@ def read_settings() -> tuple[str, str, str]:
         raise ValueError("WEBAPP_URL должен быть публичным HTTPS-адресом мини-приложения.")
     if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", admin_username):
         raise ValueError("Проверьте ADMIN_USERNAME в файле .env.")
+    if admin_telegram_id <= 0:
+        raise ValueError("Укажите числовой ADMIN_TELEGRAM_ID в файле .env.")
 
-    return token, webapp_url, admin_username
+    return token, webapp_url, admin_username, admin_telegram_id
 
 
 async def main() -> None:
-    token, webapp_url, _ = read_settings()
+    token, webapp_url, _, admin_telegram_id = read_settings()
     dispatcher = Dispatcher()
 
+    def is_admin(message: Message) -> bool:
+        return message.from_user is not None and message.from_user.id == admin_telegram_id
+
+    @dispatcher.message(Command("admin"))
+    async def admin(message: Message) -> None:
+        if not is_admin(message):
+            await message.answer("У вас нет прав администратора.")
+            return
+        await message.answer("Администраторский доступ активирован.")
     @dispatcher.message(CommandStart())
     async def start(message: Message) -> None:
         keyboard = InlineKeyboardMarkup(
