@@ -232,10 +232,34 @@ function openOrderChat() {
 }
 
 async function loadCatalog() {
-  const response = await fetch("posters.json");
-  if (!response.ok) throw new Error(`Не удалось загрузить posters.json: HTTP ${response.status}`);
-  const data = await response.json();
-  if (!Array.isArray(data)) throw new Error("В posters.json ожидается массив постеров.");
+  const config = window.SUPABASE_CONFIG;
+  let data = null;
+
+  if (config?.url && config?.publishableKey) {
+    try {
+      const response = await fetch(
+        `${config.url}/rest/v1/posters?select=id,title,brand,car,images,prices&is_published=eq.true&order=sort_order.asc,title.asc`,
+        {
+          headers: {
+            apikey: config.publishableKey,
+            Authorization: `Bearer ${config.publishableKey}`,
+          },
+        },
+      );
+      if (!response.ok) throw new Error(`Supabase HTTP ${response.status}`);
+      data = await response.json();
+    } catch (error) {
+      console.warn("Supabase недоступен, загружаем резервный локальный каталог.", error);
+    }
+  }
+
+  if (!Array.isArray(data)) {
+    const response = await fetch("posters.json");
+    if (!response.ok) throw new Error(`Не удалось загрузить posters.json: HTTP ${response.status}`);
+    data = await response.json();
+  }
+
+  if (!Array.isArray(data)) throw new Error("Каталог постеров должен быть массивом.");
   posters = data;
   renderFilters();
   renderPosters();
