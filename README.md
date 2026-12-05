@@ -12,7 +12,7 @@
 
    ```env
    BOT_TOKEN=сюда_вставьте_токен_от_BotFather
-   WEBAPP_URL=https://ваш-сайт.netlify.app/
+   WEBAPP_URL=https://usmonjon2011.github.io/PosterLabUz/
    ADMIN_USERNAME=usmonsss
    ```
 

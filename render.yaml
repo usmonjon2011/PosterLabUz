@@ -11,3 +11,5 @@ services:
         sync: false
       - key: ADMIN_USERNAME
         value: usmonsss
+      - key: ADMIN_TELEGRAM_ID
+        value: "7165931307"
