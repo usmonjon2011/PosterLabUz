@@ -5,6 +5,14 @@ const elements = {
   catalog: document.querySelector("#catalog-screen"),
   detail: document.querySelector("#detail-screen"),
   prices: document.querySelector("#prices-screen"),
+  admin: document.querySelector("#admin-screen"),
+  adminLink: document.querySelector("#admin-link"),
+  adminLogin: document.querySelector("#admin-login-form"),
+  adminLoginStatus: document.querySelector("#admin-login-status"),
+  adminDashboard: document.querySelector("#admin-dashboard"),
+  adminLogout: document.querySelector("#admin-logout"),
+  posterForm: document.querySelector("#poster-form"),
+  posterStatus: document.querySelector("#poster-status"),
   grid: document.querySelector("#poster-grid"),
   filters: document.querySelector("#brand-filters"),
   search: document.querySelector("#search-input"),
@@ -25,6 +33,7 @@ let activePoster = null;
 let selectedSize = "A4";
 let activeImageIndex = 0;
 let currentScreen = "catalog";
+let accessToken = null;
 
 function haptic(style = "light") {
   if (!telegram?.HapticFeedback) return;
@@ -61,6 +70,7 @@ function showScreen(name) {
   elements.catalog.hidden = name !== "catalog";
   elements.detail.hidden = name !== "detail";
   elements.prices.hidden = name !== "prices";
+  elements.admin.hidden = name !== "admin";
 
   if (telegram?.BackButton) {
     if (name === "catalog") telegram.BackButton.hide();
@@ -73,6 +83,118 @@ function showScreen(name) {
 
 function formatPrice(price) {
   return `${price.usd} $ · ${new Intl.NumberFormat("ru-RU").format(price.uzs)} сум`;
+}
+
+function setAdminStatus(element, message, type = "") {
+  element.textContent = message;
+  element.className = `admin-status${type ? ` ${type}` : ""}`;
+}
+
+async function supabaseRequest(path, { method = "GET", token = accessToken, body, headers = {} } = {}) {
+  const config = window.SUPABASE_CONFIG;
+  if (!config?.url || !config?.publishableKey) {
+    throw new Error("Supabase не настроен. Проверьте файл supabase-config.js.");
+  }
+
+  const requestHeaders = {
+    apikey: config.publishableKey,
+    ...headers,
+  };
+  if (token) requestHeaders.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(`${config.url}${path}`, {
+    method,
+    headers: requestHeaders,
+    body,
+  });
+  if (!response.ok) {
+    const responseText = await response.text();
+    let message = responseText;
+    try {
+      const error = JSON.parse(responseText);
+      message = error.msg || error.message || error.error_description || error.error || responseText;
+    } catch {
+      // Keep the response text when the server does not return JSON.
+    }
+    throw new Error(`Supabase HTTP ${response.status}: ${message}`);
+  }
+  if (response.status === 204) return null;
+  const responseText = await response.text();
+  return responseText ? JSON.parse(responseText) : null;
+}
+
+async function verifyAdmin(email, password) {
+  const auth = await supabaseRequest("/auth/v1/token?grant_type=password", {
+    method: "POST",
+    token: null,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!auth.access_token || !auth.user?.id) {
+    throw new Error("Supabase не вернул данные авторизации.");
+  }
+
+  accessToken = auth.access_token;
+  try {
+    const admins = await supabaseRequest(
+      `/rest/v1/admin_users?select=user_id&user_id=eq.${encodeURIComponent(auth.user.id)}`,
+    );
+    if (!Array.isArray(admins) || admins.length === 0) {
+      throw new Error("Этот аккаунт не добавлен в список администраторов.");
+    }
+  } catch (error) {
+    accessToken = null;
+    throw error;
+  }
+}
+
+function createPosterId(brand, title) {
+  const slug = `${brand}-${title}`
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `${slug || "poster"}-${crypto.randomUUID()}`;
+}
+
+const maxPosterImageSize = 50 * 1024 * 1024;
+
+async function uploadPosterImages(files, posterId) {
+  const config = window.SUPABASE_CONFIG;
+  const allowedTypes = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  };
+  const imageUrls = [];
+
+  for (const file of files) {
+    const extension = allowedTypes[file.type];
+    if (!extension) throw new Error(`${file.name}: выберите JPEG, PNG или WebP.`);
+    if (file.size > maxPosterImageSize) {
+      throw new Error(`${file.name}: максимальный размер файла — 50 МБ (лимит Supabase Storage).`);
+    }
+
+    const objectPath = `${posterId}/${crypto.randomUUID()}.${extension}`;
+    await supabaseRequest(
+      `/storage/v1/object/posters/${objectPath.split("/").map(encodeURIComponent).join("/")}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": file.type,
+          "x-upsert": "false",
+        },
+        body: file,
+      },
+    );
+    imageUrls.push(
+      `${config.url}/storage/v1/object/public/posters/${objectPath.split("/").map(encodeURIComponent).join("/")}`,
+    );
+  }
+
+  return imageUrls;
 }
 
 function imagePath(poster, index = 0) {
@@ -272,6 +394,90 @@ document.querySelector("#home-link").addEventListener("click", (event) => {
 document.querySelector("#prices-link").addEventListener("click", () => {
   haptic();
   showScreen("prices");
+});
+elements.adminLink.addEventListener("click", () => {
+  haptic();
+  showScreen("admin");
+});
+elements.adminLogin.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submitButton = elements.adminLogin.querySelector('button[type="submit"]');
+  const formData = new FormData(elements.adminLogin);
+  submitButton.disabled = true;
+  setAdminStatus(elements.adminLoginStatus, "Проверяем доступ...");
+  try {
+    await verifyAdmin(String(formData.get("email")).trim(), String(formData.get("password")));
+    elements.adminLogin.reset();
+    elements.adminLogin.hidden = true;
+    elements.adminDashboard.hidden = false;
+    setAdminStatus(elements.adminLoginStatus, "");
+  } catch (error) {
+    setAdminStatus(elements.adminLoginStatus, error.message, "error");
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+elements.adminLogout.addEventListener("click", () => {
+  accessToken = null;
+  elements.adminLogin.reset();
+  elements.posterForm.reset();
+  elements.adminLogin.hidden = false;
+  elements.adminDashboard.hidden = true;
+  setAdminStatus(elements.adminLoginStatus, "Вы вышли из аккаунта.");
+  setAdminStatus(elements.posterStatus, "");
+});
+elements.posterForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const submitButton = elements.posterForm.querySelector('button[type="submit"]');
+  const formData = new FormData(elements.posterForm);
+  const title = String(formData.get("title")).trim();
+  const brand = String(formData.get("brand")).trim();
+  const car = String(formData.get("car")).trim();
+  const files = formData.getAll("images").filter((value) => value instanceof File && value.size > 0);
+  const prices = {
+    A4: { usd: Number(formData.get("a4-usd")), uzs: Number(formData.get("a4-uzs")) },
+    A3: { usd: Number(formData.get("a3-usd")), uzs: Number(formData.get("a3-uzs")) },
+  };
+
+  if (Object.values(prices).some(({ usd, uzs }) => !Number.isFinite(usd) || usd <= 0 || !Number.isInteger(uzs) || uzs <= 0)) {
+    setAdminStatus(elements.posterStatus, "Укажите корректные положительные цены для A4 и A3.", "error");
+    return;
+  }
+
+  submitButton.disabled = true;
+  setAdminStatus(elements.posterStatus, "Загружаем постер...");
+  const id = createPosterId(brand, title);
+  try {
+    const images = files.length ? await uploadPosterImages(files, id) : ["images/poster-placeholder.svg"];
+    await supabaseRequest("/rest/v1/posters", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        id,
+        title,
+        brand,
+        car,
+        images,
+        prices,
+        is_published: formData.get("is-published") === "on",
+        sort_order: posters.length,
+      }),
+    });
+    elements.posterForm.reset();
+    setAdminStatus(elements.posterStatus, "Постер создан.", "success");
+    try {
+      await loadCatalog();
+    } catch (error) {
+      setAdminStatus(elements.posterStatus, `Постер создан, но каталог не удалось обновить: ${error.message}`, "error");
+    }
+  } catch (error) {
+    setAdminStatus(elements.posterStatus, error.message, "error");
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 elements.search.addEventListener("input", renderPosters);
 document.querySelector("#photo-prev").addEventListener("click", () => {

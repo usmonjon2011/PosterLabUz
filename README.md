@@ -81,14 +81,17 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 1. В Supabase откройте `SQL Editor`.
 2. Выполните файл `supabase/migrations/20261206010000_create_posters.sql`.
-3. Включите Email Auth в `Authentication → Providers`.
-4. Создайте свой аккаунт в `Authentication → Users`.
-5. Добавьте UUID аккаунта администратора:
+3. Выполните `supabase/migrations/20261206021600_remove_posters_storage_file_limit.sql`, затем `supabase/migrations/20261206022000_set_posters_storage_file_limit.sql`, чтобы настроить для Storage лимит 50 МБ на изображение.
+4. Включите Email Auth в `Authentication → Providers`.
+5. Создайте свой аккаунт в `Authentication → Users`.
+6. Добавьте UUID аккаунта администратора:
 
    ```sql
    insert into public.admin_users (user_id)
    values ('ВАШ_UUID_ИЗ_AUTH_USERS');
    ```
+
+После этого войдите в мини-приложении через вкладку **Админ**, используя email и пароль созданного Supabase Auth-аккаунта. Там можно добавить название, марку, модель, цены A4/A3 и фотографии JPEG/PNG/WebP размером до 50 МБ каждая. Изображения загружаются в Storage, а постер сохраняется в `public.posters`.
 
 После этого мини-приложение загрузит постеры из таблицы `public.posters`. Локальный файл `webapp/posters.json` используется только как резервный каталог.
 

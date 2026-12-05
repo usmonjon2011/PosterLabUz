@@ -120,7 +120,7 @@ values (
   'posters',
   'posters',
   true,
-  5242880,
+  null,
   array['image/jpeg', 'image/png', 'image/webp']
 )
 on conflict (id) do update

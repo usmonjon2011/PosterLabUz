@@ -21,7 +21,10 @@
           <span class="brand-mark" aria-hidden="true">P</span>
           <span>Poster <strong>Lab</strong></span>
         </a>
-        <button class="prices-link" id="prices-link" type="button">Все цены</button>
+        <div class="topbar-actions">
+          <button class="prices-link" id="prices-link" type="button">Все цены</button>
+          <button class="prices-link" id="admin-link" type="button">Админ</button>
+        </div>
       </header>
 
       <main>
@@ -86,6 +89,83 @@
             </article>
           </div>
           <p class="price-caption">Стоимость указана за один постер. Уточнить детали можно у администратора.</p>
+        </section>
+
+        <section class="screen admin-screen" id="admin-screen" hidden>
+          <div class="intro compact-intro">
+            <p class="eyebrow">УПРАВЛЕНИЕ КАТАЛОГОМ</p>
+            <h1>Админ</h1>
+            <p class="intro-copy">Войдите, чтобы добавлять постеры в каталог.</p>
+          </div>
+          <form class="admin-panel" id="admin-login-form">
+            <h2>Вход администратора</h2>
+            <label class="admin-field">
+              <span>Email</span>
+              <input name="email" type="email" autocomplete="username" required>
+            </label>
+            <label class="admin-field">
+              <span>Пароль</span>
+              <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button class="admin-submit" type="submit">Войти</button>
+            <p class="admin-status" id="admin-login-status" role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="admin-dashboard" id="admin-dashboard" hidden>
+            <div class="admin-dashboard-heading">
+              <h2>Новый постер</h2>
+              <button class="admin-logout" id="admin-logout" type="button">Выйти</button>
+            </div>
+            <form class="admin-panel" id="poster-form">
+              <label class="admin-field">
+                <span>Название постера</span>
+                <input name="title" type="text" maxlength="120" required>
+              </label>
+              <label class="admin-field">
+                <span>Марка</span>
+                <input name="brand" type="text" maxlength="80" required>
+              </label>
+              <label class="admin-field">
+                <span>Модель автомобиля</span>
+                <input name="car" type="text" maxlength="120" required>
+              </label>
+              <label class="admin-field">
+                <span>Изображения (JPEG, PNG или WebP; до 50 МБ каждое)</span>
+                <input name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+              </label>
+              <fieldset class="admin-prices">
+                <legend>Цены</legend>
+                <div class="admin-price-row">
+                  <strong>A4</strong>
+                  <label class="admin-field">
+                    <span>USD</span>
+                    <input name="a4-usd" type="number" min="0.01" step="0.01" required>
+                  </label>
+                  <label class="admin-field">
+                    <span>Сум</span>
+                    <input name="a4-uzs" type="number" min="1" step="1" required>
+                  </label>
+                </div>
+                <div class="admin-price-row">
+                  <strong>A3</strong>
+                  <label class="admin-field">
+                    <span>USD</span>
+                    <input name="a3-usd" type="number" min="0.01" step="0.01" required>
+                  </label>
+                  <label class="admin-field">
+                    <span>Сум</span>
+                    <input name="a3-uzs" type="number" min="1" step="1" required>
+                  </label>
+                </div>
+              </fieldset>
+              <label class="admin-checkbox">
+                <input name="is-published" type="checkbox" checked>
+                <span>Опубликовать сразу</span>
+              </label>
+              <button class="admin-submit" type="submit">Создать постер</button>
+              <p class="admin-status" id="poster-status" role="status" aria-live="polite"></p>
+            </form>
+          </div>
         </section>
       </main>
 
