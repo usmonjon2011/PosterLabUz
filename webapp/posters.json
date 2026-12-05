@@ -1,0 +1,21 @@
+[
+  {
+    "id": "porsche-911-turbo-s-mansory",
+    "title": "Porsche 911 Turbo S Mansory",
+    "brand": "Porsche",
+    "car": "911 Turbo S Mansory",
+    "images": [
+      "images/poster-placeholder.svg"
+    ],
+    "prices": {
+      "A4": {
+        "usd": 18,
+        "uzs": 215000
+      },
+      "A3": {
+        "usd": 25,
+        "uzs": 300000
+      }
+    }
+  }
+]
