@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-labelledby="title description">
+  <title id="title">Заглушка постера Poster Lab</title>
+  <desc id="description">Минималистичный контур спортивного автомобиля на светлом фоне</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2f6f7"/>
+      <stop offset="1" stop-color="#e4edef"/>
+    </linearGradient>
+    <linearGradient id="car" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#10283c"/>
+      <stop offset="1" stop-color="#1b6870"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#background)"/>
+  <circle cx="640" cy="170" r="120" fill="#ffffff" opacity=".55"/>
+  <path d="M92 648h48l41-102c15-37 49-62 89-66l116-12 96-85c25-22 57-34 90-34h47c31 0 60 14 79 38l54 69 47 28c21 13 34 36 34 61v75h-64a83 83 0 0 0-162 0H330a83 83 0 0 0-162 0H92z" fill="url(#car)"/>
+  <path d="m450 476 64-58c18-16 42-25 67-25h42l57 83z" fill="#d9e8e9"/>
+  <path d="m337 476 22-1 110-8 39-74-116 12c-29 3-54 21-65 48z" fill="#c6d9dc"/>
+  <path d="M94 648h688v24H94z" fill="#10283c" opacity=".12"/>
+  <circle cx="249" cy="658" r="55" fill="#10283c"/>
+  <circle cx="249" cy="658" r="28" fill="#d7e4e6"/>
+  <circle cx="249" cy="658" r="10" fill="#1b6870"/>
+  <circle cx="676" cy="658" r="55" fill="#10283c"/>
+  <circle cx="676" cy="658" r="28" fill="#d7e4e6"/>
+  <circle cx="676" cy="658" r="10" fill="#1b6870"/>
+  <path d="M134 600h34l-15 35h-30zM748 592h23v43h-23z" fill="#75d6d1"/>
+  <text x="400" y="806" fill="#10283c" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-size="32" font-weight="700" letter-spacing="7" text-anchor="middle">POSTER LAB</text>
+  <text x="400" y="853" fill="#56717e" font-family="-apple-system,BlinkMacSystemFont,Arial,sans-serif" font-size="18" letter-spacing="3" text-anchor="middle">ВАШ ПОСТЕР С АВТОМОБИЛЕМ</text>
+</svg>
