@@ -170,24 +170,3 @@ using (
   and public.is_admin()
 );
 
-insert into public.posters (
-  id,
-  title,
-  brand,
-  car,
-  images,
-  prices,
-  is_published,
-  sort_order
-)
-values (
-  'porsche-911-turbo-s-mansory',
-  'Porsche 911 Turbo S Mansory',
-  'Porsche',
-  '911 Turbo S Mansory',
-  array['images/poster-placeholder.svg'],
-  '{"A4":{"usd":18,"uzs":215000},"A3":{"usd":25,"uzs":300000}}'::jsonb,
-  true,
-  0
-)
-on conflict (id) do nothing;
