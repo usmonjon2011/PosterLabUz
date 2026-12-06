@@ -306,6 +306,38 @@ h1 {
 .admin-dashboard { margin-top: 24px; }
 .admin-dashboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .admin-logout { min-height: 36px; padding: 7px 12px; background: transparent; color: var(--accent-strong); border: 1px solid var(--line); }
+.admin-posters { display: grid; gap: 12px; margin-top: 24px; }
+.admin-posters-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-posters-heading h2 { margin: 0; font-size: 19px; }
+.admin-posters-heading span { color: var(--muted); font-size: 12px; }
+.admin-posters-list { display: grid; gap: 10px; }
+.admin-poster-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.admin-poster-row img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--accent-soft); }
+.admin-poster-info { min-width: 0; }
+.admin-poster-info strong, .admin-poster-info span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-poster-info strong { font-size: 13px; }
+.admin-poster-info span { margin-top: 4px; color: var(--muted); font-size: 11px; }
+.admin-poster-delete {
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid #e5aaa5;
+  border-radius: 10px;
+  background: #fff5f4;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-poster-delete:disabled { opacity: .65; cursor: wait; }
 
 .footer { display: flex; justify-content: space-between; gap: 12px; padding: 18px 0 max(env(safe-area-inset-bottom), 12px); border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
 

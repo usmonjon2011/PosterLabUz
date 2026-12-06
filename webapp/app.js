@@ -13,6 +13,8 @@ const elements = {
   adminLogout: document.querySelector("#admin-logout"),
   posterForm: document.querySelector("#poster-form"),
   posterStatus: document.querySelector("#poster-status"),
+  adminPostersList: document.querySelector("#admin-posters-list"),
+  adminPostersCount: document.querySelector("#admin-posters-count"),
   grid: document.querySelector("#poster-grid"),
   filters: document.querySelector("#brand-filters"),
   search: document.querySelector("#search-input"),
@@ -145,6 +147,115 @@ async function verifyAdmin(email, password) {
   } catch (error) {
     accessToken = null;
     throw error;
+  }
+}
+
+async function loadAdminPosters() {
+  if (!accessToken) return;
+  const adminPosters = await supabaseRequest(
+    "/rest/v1/posters?select=id,title,brand,car,images,prices,is_published,sort_order&order=sort_order.asc,title.asc",
+  );
+  renderAdminPosters(Array.isArray(adminPosters) ? adminPosters : []);
+}
+
+function renderAdminPosters(adminPosters) {
+  elements.adminPostersList.replaceChildren();
+  elements.adminPostersCount.textContent = `${adminPosters.length} шт.`;
+
+  if (!adminPosters.length) {
+    const empty = document.createElement("p");
+    empty.className = "admin-status";
+    empty.textContent = "Постеров пока нет.";
+    elements.adminPostersList.append(empty);
+    return;
+  }
+
+  for (const poster of adminPosters) {
+    const row = document.createElement("article");
+    row.className = "admin-poster-row";
+
+    const image = document.createElement("img");
+    image.src = imagePath(poster);
+    image.alt = poster.title;
+    setFallbackImage(image);
+
+    const info = document.createElement("div");
+    info.className = "admin-poster-info";
+    const title = document.createElement("strong");
+    title.textContent = poster.title;
+    const status = document.createElement("span");
+    status.textContent = `${poster.brand} · ${poster.is_published ? "Опубликован" : "Скрыт"}`;
+    info.append(title, status);
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "admin-poster-delete";
+    deleteButton.textContent = "Удалить";
+    deleteButton.addEventListener("click", () => deletePoster(poster, deleteButton));
+    row.append(image, info, deleteButton);
+    elements.adminPostersList.append(row);
+  }
+}
+
+function posterStorageObjectPath(imageUrl) {
+  if (typeof imageUrl !== "string") return null;
+  const marker = "/storage/v1/object/public/posters/";
+  const markerIndex = imageUrl.indexOf(marker);
+  if (markerIndex === -1) return null;
+  try {
+    return decodeURIComponent(imageUrl.slice(markerIndex + marker.length));
+  } catch {
+    return null;
+  }
+}
+
+async function deletePoster(poster, deleteButton) {
+  if (!accessToken) {
+    setAdminStatus(elements.posterStatus, "Нужно войти заново.", "error");
+    return;
+  }
+  if (!window.confirm(`Удалить постер «${poster.title}»?`)) return;
+
+  deleteButton.disabled = true;
+  setAdminStatus(elements.posterStatus, "Удаляем постер...");
+  try {
+    await supabaseRequest(
+      `/rest/v1/posters?id=eq.${encodeURIComponent(poster.id)}`,
+      {
+        method: "DELETE",
+        headers: { Prefer: "return=minimal" },
+      },
+    );
+
+    const storageErrors = [];
+    for (const imageUrl of Array.isArray(poster.images) ? poster.images : []) {
+      const objectPath = posterStorageObjectPath(imageUrl);
+      if (!objectPath) continue;
+      try {
+        await supabaseRequest(
+          `/storage/v1/object/posters/${objectPath.split("/").map(encodeURIComponent).join("/")}`,
+          { method: "DELETE" },
+        );
+      } catch (error) {
+        storageErrors.push(error.message);
+      }
+    }
+
+    await Promise.all([
+      loadCatalog(),
+      loadAdminPosters(),
+    ]);
+    setAdminStatus(
+      elements.posterStatus,
+      storageErrors.length
+        ? "Постер удалён, но некоторые изображения Storage не удалось удалить."
+        : "Постер удалён.",
+      storageErrors.length ? "error" : "success",
+    );
+  } catch (error) {
+    setAdminStatus(elements.posterStatus, error.message, "error");
+  } finally {
+    deleteButton.disabled = false;
   }
 }
 
@@ -411,6 +522,7 @@ elements.adminLogin.addEventListener("submit", async (event) => {
     elements.adminLogin.hidden = true;
     elements.adminDashboard.hidden = false;
     setAdminStatus(elements.adminLoginStatus, "");
+    await loadAdminPosters();
   } catch (error) {
     setAdminStatus(elements.adminLoginStatus, error.message, "error");
   } finally {
@@ -423,6 +535,8 @@ elements.adminLogout.addEventListener("click", () => {
   elements.posterForm.reset();
   elements.adminLogin.hidden = false;
   elements.adminDashboard.hidden = true;
+  elements.adminPostersList.replaceChildren();
+  elements.adminPostersCount.textContent = "";
   setAdminStatus(elements.adminLoginStatus, "Вы вышли из аккаунта.");
   setAdminStatus(elements.posterStatus, "");
 });
@@ -469,7 +583,7 @@ elements.posterForm.addEventListener("submit", async (event) => {
     elements.posterForm.reset();
     setAdminStatus(elements.posterStatus, "Постер создан.", "success");
     try {
-      await loadCatalog();
+      await Promise.all([loadCatalog(), loadAdminPosters()]);
     } catch (error) {
       setAdminStatus(elements.posterStatus, `Постер создан, но каталог не удалось обновить: ${error.message}`, "error");
     }
